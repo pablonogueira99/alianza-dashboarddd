@@ -1,0 +1,623 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Alianza · Dashboard Comercial</title>
+<link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@300;400;500;600;700;800;900&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.0/chart.umd.min.js"></script>
+<style>
+*{margin:0;padding:0;box-sizing:border-box}
+:root{
+  --navy:#0d1b2a;--navy2:#111f30;--navy3:#162840;
+  --pink:#e8006f;--cyan:#00c6ff;--white:#fff;
+  --text:#ccddef;--muted:#4a6580;
+  --border:rgba(255,255,255,0.07);--card:rgba(255,255,255,0.03);
+  --green:#00e676;--gold:#ffd600;--purple:#a855f7;
+}
+body{font-family:'Montserrat',sans-serif;background:var(--navy);color:var(--text);min-height:100vh}
+body::before{content:'';position:fixed;inset:0;pointer-events:none;z-index:0;
+  background:radial-gradient(ellipse 60% 40% at 0% 0%,rgba(0,198,255,0.06) 0%,transparent 55%),
+             radial-gradient(ellipse 50% 40% at 100% 100%,rgba(232,0,111,0.06) 0%,transparent 55%)}
+
+/* HEADER */
+.hdr{position:sticky;top:0;z-index:100;background:rgba(11,22,38,0.97);backdrop-filter:blur(20px);
+  border-bottom:1px solid var(--border);padding:0 32px;height:64px;
+  display:flex;align-items:center;justify-content:space-between}
+.logo{display:flex;align-items:center;gap:12px}
+.logo-sym{width:36px;height:36px;flex-shrink:0}
+.logo-info .ln{font-size:14px;font-weight:800;color:var(--white);letter-spacing:.08em;text-transform:uppercase}
+.logo-info .ls{font-size:9px;font-weight:600;color:var(--muted);letter-spacing:.15em;text-transform:uppercase;margin-top:1px}
+.hdr-right{display:flex;align-items:center;gap:16px}
+.last-update{font-size:10px;color:var(--muted);font-weight:600}
+.refresh-btn{background:none;border:1px solid var(--border);border-radius:8px;
+  padding:7px 14px;color:var(--muted);font-family:'Montserrat',sans-serif;
+  font-size:10px;font-weight:700;cursor:pointer;transition:all .2s;letter-spacing:.06em}
+.refresh-btn:hover{border-color:var(--cyan);color:var(--cyan)}
+.live-dot{width:8px;height:8px;border-radius:50%;background:var(--green);
+  animation:pulse 2s infinite;display:inline-block;margin-right:6px}
+@keyframes pulse{0%,100%{opacity:1;transform:scale(1)}50%{opacity:.5;transform:scale(.8)}}
+
+/* LOADING */
+.loading{position:fixed;inset:0;z-index:200;background:var(--navy);
+  display:flex;flex-direction:column;align-items:center;justify-content:center;gap:16px}
+.loading-spinner{width:48px;height:48px;border:3px solid var(--border);
+  border-top-color:var(--cyan);border-radius:50%;animation:spin 1s linear infinite}
+@keyframes spin{to{transform:rotate(360deg)}}
+.loading p{font-size:13px;color:var(--muted);font-weight:600}
+
+/* LAYOUT */
+.page{position:relative;z-index:1;padding:28px 32px;max-width:1400px;margin:0 auto}
+
+/* FILTER BAR */
+.filters{display:flex;align-items:center;gap:12px;margin-bottom:28px;flex-wrap:wrap}
+.filter-label{font-size:10px;font-weight:800;letter-spacing:.15em;text-transform:uppercase;color:var(--muted)}
+.filter-btn{padding:7px 16px;border-radius:20px;border:1px solid var(--border);
+  background:var(--card);color:var(--muted);font-family:'Montserrat',sans-serif;
+  font-size:11px;font-weight:700;cursor:pointer;transition:all .2s}
+.filter-btn:hover{border-color:rgba(0,198,255,0.3);color:var(--cyan)}
+.filter-btn.active{background:rgba(232,0,111,0.15);border-color:var(--pink);color:var(--pink)}
+
+/* KPI CARDS */
+.kpis{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:16px;margin-bottom:28px}
+.kpi{background:var(--card);border:1px solid var(--border);border-radius:14px;padding:20px;
+  transition:border-color .2s}
+.kpi:hover{border-color:rgba(0,198,255,0.2)}
+.kpi-label{font-size:9px;font-weight:800;letter-spacing:.18em;text-transform:uppercase;
+  color:var(--muted);margin-bottom:10px}
+.kpi-value{font-size:32px;font-weight:800;color:var(--white);line-height:1;margin-bottom:4px}
+.kpi-sub{font-size:11px;color:var(--muted);font-weight:500}
+.kpi-trend{font-size:11px;font-weight:700;margin-top:6px}
+.kpi-trend.up{color:var(--green)}.kpi-trend.down{color:var(--pink)}
+
+/* GRID */
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:20px;margin-bottom:20px}
+.grid3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:20px;margin-bottom:20px}
+.grid-full{margin-bottom:20px}
+
+/* CHART CARD */
+.chart-card{background:var(--card);border:1px solid var(--border);border-radius:14px;padding:22px}
+.cc-header{display:flex;align-items:center;justify-content:space-between;margin-bottom:18px}
+.cc-title{font-size:13px;font-weight:700;color:var(--white)}
+.cc-sub{font-size:10px;color:var(--muted);margin-top:2px}
+.cc-badge{font-size:9px;font-weight:800;letter-spacing:.12em;text-transform:uppercase;
+  background:rgba(0,198,255,0.1);border:1px solid rgba(0,198,255,0.2);
+  border-radius:20px;padding:3px 10px;color:var(--cyan)}
+.chart-wrap{position:relative;height:220px}
+
+/* RANKING TABLE */
+.rank-table{width:100%;border-collapse:collapse}
+.rank-table th{text-align:left;padding:8px 12px;font-size:9px;font-weight:800;
+  letter-spacing:.15em;text-transform:uppercase;color:var(--muted);border-bottom:1px solid var(--border)}
+.rank-table td{padding:10px 12px;font-size:12px;border-bottom:1px solid rgba(255,255,255,0.04)}
+.rank-table tr:last-child td{border-bottom:none}
+.rank-table tr:hover td{background:rgba(255,255,255,0.02)}
+.rank-num{font-size:11px;font-weight:800;color:var(--muted);width:28px}
+.rank-num.gold{color:var(--gold)}
+.rank-num.silver{color:#aaa}
+.rank-num.bronze{color:#cd7f32}
+.rank-name{font-weight:700;color:var(--white)}
+.rank-bar-wrap{display:flex;align-items:center;gap:8px}
+.rank-bar{height:4px;background:rgba(255,255,255,0.07);border-radius:2px;flex:1;overflow:hidden}
+.rank-bar-fill{height:100%;border-radius:2px;background:linear-gradient(90deg,var(--cyan),var(--pink))}
+.rank-val{font-weight:700;color:var(--white);min-width:40px;text-align:right}
+.rank-country{display:flex;gap:4px}
+.flag{font-size:14px}
+
+/* CONSULTOR CARDS */
+.consultores{display:grid;grid-template-columns:repeat(auto-fill,minmax(180px,1fr));gap:14px;margin-bottom:20px}
+.cons-card{background:var(--card);border:1px solid var(--border);border-radius:12px;padding:16px;
+  transition:all .2s;cursor:default}
+.cons-card:hover{border-color:rgba(0,198,255,0.2);transform:translateY(-2px)}
+.cons-avatar{width:40px;height:40px;border-radius:10px;display:flex;align-items:center;
+  justify-content:center;font-size:16px;font-weight:800;color:white;margin-bottom:10px}
+.cons-name{font-size:13px;font-weight:700;color:var(--white);margin-bottom:2px}
+.cons-total{font-size:22px;font-weight:800;margin-bottom:2px}
+.cons-label{font-size:9px;color:var(--muted);font-weight:600;letter-spacing:.1em;text-transform:uppercase}
+.cons-countries{display:flex;gap:6px;margin-top:8px;font-size:11px}
+.cons-country{display:flex;flex-direction:column;align-items:center;gap:1px}
+.cons-country .cv{font-size:12px;font-weight:700;color:var(--white)}
+.cons-country .ck{font-size:9px;color:var(--muted)}
+
+/* PAÍS SECTION */
+.pais-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:14px;margin-bottom:20px}
+.pais-card{background:var(--card);border:1px solid var(--border);border-radius:12px;padding:18px;text-align:center}
+.pais-flag{font-size:28px;margin-bottom:8px}
+.pais-name{font-size:10px;font-weight:800;letter-spacing:.15em;text-transform:uppercase;color:var(--muted);margin-bottom:6px}
+.pais-total{font-size:28px;font-weight:800;color:var(--white);margin-bottom:2px}
+.pais-label{font-size:10px;color:var(--muted)}
+.pais-pct{font-size:12px;font-weight:700;color:var(--cyan);margin-top:4px}
+
+/* SECTION TITLE */
+.sec-title{font-size:11px;font-weight:800;letter-spacing:.15em;text-transform:uppercase;
+  color:var(--pink);margin-bottom:14px}
+
+/* LEADS RECENTES */
+.leads-list{display:flex;flex-direction:column;gap:8px;max-height:320px;overflow-y:auto}
+.leads-list::-webkit-scrollbar{width:3px}
+.leads-list::-webkit-scrollbar-thumb{background:rgba(255,255,255,0.1)}
+.lead-item{display:flex;align-items:center;gap:12px;padding:10px 14px;
+  background:rgba(255,255,255,0.02);border:1px solid var(--border);border-radius:8px;font-size:12px}
+.lead-flag{font-size:16px;flex-shrink:0}
+.lead-info{flex:1;min-width:0}
+.lead-name{font-weight:700;color:var(--white);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.lead-meta{font-size:10px;color:var(--muted);margin-top:1px}
+.lead-cons{font-size:10px;font-weight:700;color:var(--cyan);flex-shrink:0}
+.lead-date{font-size:10px;color:var(--muted);flex-shrink:0}
+
+/* ANUNCIOS */
+.ad-item{display:flex;align-items:center;gap:10px;padding:8px 0;
+  border-bottom:1px solid rgba(255,255,255,0.04)}
+.ad-item:last-child{border-bottom:none}
+.ad-name{flex:1;font-size:12px;font-weight:600;color:var(--text)}
+.ad-bar-wrap{display:flex;align-items:center;gap:8px;width:160px}
+.ad-bar{height:3px;background:rgba(255,255,255,0.07);border-radius:2px;flex:1;overflow:hidden}
+.ad-bar-fill{height:100%;border-radius:2px;background:var(--purple)}
+.ad-val{font-size:11px;font-weight:700;color:var(--white);min-width:30px;text-align:right}
+
+/* ERROR */
+.error-box{background:rgba(232,0,111,0.1);border:1px solid rgba(232,0,111,0.3);
+  border-radius:12px;padding:20px;text-align:center;color:var(--pink);font-size:13px}
+
+@media(max-width:768px){
+  .hdr{padding:0 16px}.page{padding:16px}
+  .grid2,.grid3{grid-template-columns:1fr}
+  .kpis{grid-template-columns:repeat(2,1fr)}
+  .pais-grid{grid-template-columns:1fr}
+  .consultores{grid-template-columns:repeat(2,1fr)}
+}
+</style>
+</head>
+<body>
+
+<div class="loading" id="loading">
+  <div class="loading-spinner"></div>
+  <p>Carregando dados da planilha...</p>
+</div>
+
+<header class="hdr">
+  <div class="logo">
+    <svg class="logo-sym" viewBox="0 0 36 36" fill="none">
+      <circle cx="18" cy="18" r="17" stroke="white" stroke-width="1.6"/>
+      <path d="M18 6L26 30H22.5L18 16L13.5 30H10L18 6Z" fill="white"/>
+      <line x1="12" y1="24" x2="24" y2="24" stroke="#00c6ff" stroke-width="2" stroke-linecap="round"/>
+    </svg>
+    <div class="logo-info">
+      <div class="ln">Alianza</div>
+      <div class="ls">Dashboard Comercial</div>
+    </div>
+  </div>
+  <div class="hdr-right">
+    <span class="last-update"><span class="live-dot"></span><span id="updateTime">Atualizando...</span></span>
+    <button class="refresh-btn" onclick="loadData()">↻ Atualizar</button>
+  </div>
+</header>
+
+<div class="page" id="page" style="display:none">
+
+  <!-- FILTERS -->
+  <div class="filters">
+    <span class="filter-label">País:</span>
+    <button class="filter-btn active" onclick="filterPais('todos',this)">Todos</button>
+    <button class="filter-btn" onclick="filterPais('MEXICO',this)">🇲🇽 México</button>
+    <button class="filter-btn" onclick="filterPais('COLOMBIA',this)">🇨🇴 Colombia</button>
+    <button class="filter-btn" onclick="filterPais('CHILE',this)">🇨🇱 Chile</button>
+    <span class="filter-label" style="margin-left:12px">Período:</span>
+    <button class="filter-btn active" onclick="filterPeriod('todos',this)">Todo período</button>
+    <button class="filter-btn" onclick="filterPeriod('mes',this)">Este mês</button>
+    <button class="filter-btn" onclick="filterPeriod('semana',this)">Esta semana</button>
+    <button class="filter-btn" onclick="filterPeriod('hoje',this)">Hoje</button>
+  </div>
+
+  <!-- KPIs -->
+  <div class="kpis" id="kpis"></div>
+
+  <!-- CONSULTORES -->
+  <div class="sec-title">👥 Performance por Consultor</div>
+  <div class="consultores" id="consultores"></div>
+
+  <!-- CHARTS ROW 1 -->
+  <div class="grid2">
+    <div class="chart-card">
+      <div class="cc-header">
+        <div><div class="cc-title">Leads por País</div><div class="cc-sub">Distribuição total</div></div>
+        <span class="cc-badge">Países</span>
+      </div>
+      <div class="chart-wrap"><canvas id="chartPaises"></canvas></div>
+    </div>
+    <div class="chart-card">
+      <div class="cc-header">
+        <div><div class="cc-title">Leads por Consultor</div><div class="cc-sub">Ranking atual</div></div>
+        <span class="cc-badge">Equipe</span>
+      </div>
+      <div class="chart-wrap"><canvas id="chartConsultores"></canvas></div>
+    </div>
+  </div>
+
+  <!-- PAÍSES -->
+  <div class="sec-title">🌎 Leads por País</div>
+  <div class="pais-grid" id="paisGrid"></div>
+
+  <!-- CHARTS ROW 2 -->
+  <div class="grid2">
+    <div class="chart-card">
+      <div class="cc-header">
+        <div><div class="cc-title">Ranking de Consultores</div><div class="cc-sub">Total de leads</div></div>
+      </div>
+      <table class="rank-table" id="rankTable"></table>
+    </div>
+    <div class="chart-card">
+      <div class="cc-header">
+        <div><div class="cc-title">Top Anúncios</div><div class="cc-sub">Leads por anúncio</div></div>
+      </div>
+      <div id="adsList"></div>
+    </div>
+  </div>
+
+  <!-- LEADS RECENTES -->
+  <div class="chart-card grid-full">
+    <div class="cc-header">
+      <div><div class="cc-title">Leads Recentes</div><div class="cc-sub">Últimos 50 leads cadastrados</div></div>
+      <span class="cc-badge" id="totalLeadsLabel"></span>
+    </div>
+    <div class="leads-list" id="leadsList"></div>
+  </div>
+
+</div>
+
+<script>
+const SHEET_ID = '193c2S5V5Mng36cIA5VsHdZc6yv7O5ULhX8ddvx--wFg';
+const API_KEY = 'AIzaSyD-9tSrke72PluDDW372Np1RYa3nt2lVg4'; // Google Sheets read-only public key
+const SHEET_NAME = 'Leads Geral';
+
+let allData = [];
+let filteredData = [];
+let currentPais = 'todos';
+let currentPeriod = 'todos';
+let charts = {};
+
+const COLORS = ['#00c6ff','#e8006f','#00e676','#ffd600','#a855f7','#ff6b35','#00bcd4'];
+const FLAGS = { MEXICO:'🇲🇽', COLOMBIA:'🇨🇴', CHILE:'🇨🇱' };
+const CONS_COLORS = {
+  'Gislaine':'#00c6ff','Miguel':'#e8006f','Jonatan':'#00e676',
+  'Tales':'#ffd600','Estefania':'#a855f7','Raphael':'#ff6b35',
+  'Flavia':'#00bcd4','Lucas':'#f97316'
+};
+
+async function loadData() {
+  document.getElementById('loading').style.display = 'flex';
+  document.getElementById('page').style.display = 'none';
+
+  try {
+    // Usar o endpoint público do Google Sheets sem API key
+    const url = `https://docs.google.com/spreadsheets/d/${SHEET_ID}/gviz/tq?tqx=out:json&sheet=${encodeURIComponent(SHEET_NAME)}`;
+    const res = await fetch(url);
+    const text = await res.text();
+
+    // Parse the JSONP response
+    const json = JSON.parse(text.substring(47, text.length - 2));
+    const rows = json.table.rows;
+    const cols = json.table.cols;
+
+    // Get column indices
+    const headers = cols.map(c => c.label);
+    const dateIdx = headers.findIndex(h => h.includes('Creation') || h.includes('Date'));
+    const nameIdx = headers.findIndex(h => h.includes('Nome') || h.includes('Name'));
+    const paisIdx = headers.findIndex(h => h.includes('País') || h.includes('Pais') || h.includes('Country'));
+    const consIdx = headers.findIndex(h => h.includes('Consultor'));
+    const adIdx = headers.findIndex(h => h.includes('Anuncio') || h.includes('Anúncio') || h.includes('Ad'));
+    const nivelIdx = headers.findIndex(h => h.includes('Nivel') || h.includes('Nível'));
+
+    allData = rows.filter(r => r.c && r.c[nameIdx] && r.c[nameIdx].v).map(r => ({
+      date: r.c[dateIdx] ? (r.c[dateIdx].f || r.c[dateIdx].v || '') : '',
+      name: r.c[nameIdx] ? (r.c[nameIdx].v || '') : '',
+      pais: r.c[paisIdx] ? (r.c[paisIdx].v || '').toUpperCase().trim() : '',
+      consultor: r.c[consIdx] ? (r.c[consIdx].v || '') : '',
+      anuncio: adIdx >= 0 && r.c[adIdx] ? (r.c[adIdx].v || '') : '',
+      nivel: nivelIdx >= 0 && r.c[nivelIdx] ? (r.c[nivelIdx].v || '') : '',
+    })).filter(d => d.name && d.pais);
+
+    document.getElementById('updateTime').textContent = 'Atualizado: ' + new Date().toLocaleTimeString('pt-BR');
+    applyFilters();
+    document.getElementById('loading').style.display = 'none';
+    document.getElementById('page').style.display = 'block';
+
+  } catch(e) {
+    console.error(e);
+    document.getElementById('loading').innerHTML = `
+      <div class="error-box">❌ Erro ao carregar dados.<br>
+      Verifique se a planilha está pública.<br>
+      <small style="color:var(--muted)">${e.message}</small></div>
+      <button class="refresh-btn" onclick="loadData()" style="margin-top:12px">↻ Tentar novamente</button>`;
+  }
+}
+
+function getDateObj(dateStr) {
+  if (!dateStr) return null;
+  // Handle various date formats
+  const parts = dateStr.toString().match(/(\d{1,2})\/(\d{1,2})\/(\d{4})/);
+  if (parts) return new Date(parts[3], parts[2]-1, parts[1]);
+  const d = new Date(dateStr);
+  return isNaN(d) ? null : d;
+}
+
+function applyFilters() {
+  const now = new Date();
+  filteredData = allData.filter(d => {
+    if (currentPais !== 'todos' && d.pais !== currentPais) return false;
+    if (currentPeriod !== 'todos') {
+      const date = getDateObj(d.date);
+      if (!date) return false;
+      if (currentPeriod === 'hoje') {
+        return date.toDateString() === now.toDateString();
+      } else if (currentPeriod === 'semana') {
+        const weekAgo = new Date(now); weekAgo.setDate(now.getDate() - 7);
+        return date >= weekAgo;
+      } else if (currentPeriod === 'mes') {
+        return date.getMonth() === now.getMonth() && date.getFullYear() === now.getFullYear();
+      }
+    }
+    return true;
+  });
+  renderAll();
+}
+
+function filterPais(pais, btn) {
+  currentPais = pais;
+  document.querySelectorAll('.filters .filter-btn').forEach((b,i) => { if(i<4) b.classList.remove('active'); });
+  btn.classList.add('active');
+  applyFilters();
+}
+
+function filterPeriod(period, btn) {
+  currentPeriod = period;
+  const btns = document.querySelectorAll('.filters .filter-btn');
+  [4,5,6,7].forEach(i => { if(btns[i]) btns[i].classList.remove('active'); });
+  btn.classList.add('active');
+  applyFilters();
+}
+
+function countBy(arr, key) {
+  return arr.reduce((acc, d) => {
+    const v = d[key] || 'Outros';
+    acc[v] = (acc[v] || 0) + 1;
+    return acc;
+  }, {});
+}
+
+function renderAll() {
+  renderKPIs();
+  renderConsultores();
+  renderPaises();
+  renderCharts();
+  renderRanking();
+  renderAnuncios();
+  renderLeads();
+}
+
+function renderKPIs() {
+  const total = filteredData.length;
+  const byPais = countBy(filteredData, 'pais');
+  const bycons = countBy(filteredData, 'consultor');
+  const topCons = Object.entries(bycons).sort((a,b)=>b[1]-a[1])[0];
+
+  // Today's leads
+  const hoje = filteredData.filter(d => {
+    const date = getDateObj(d.date);
+    return date && date.toDateString() === new Date().toDateString();
+  }).length;
+
+  // This month
+  const now = new Date();
+  const mes = filteredData.filter(d => {
+    const date = getDateObj(d.date);
+    return date && date.getMonth() === now.getMonth() && date.getFullYear() === now.getFullYear();
+  }).length;
+
+  const consultoresAtivos = Object.keys(bycons).length;
+
+  document.getElementById('kpis').innerHTML = `
+    <div class="kpi">
+      <div class="kpi-label">Total de Leads</div>
+      <div class="kpi-value" style="color:var(--cyan)">${total.toLocaleString()}</div>
+      <div class="kpi-sub">Todos os períodos</div>
+    </div>
+    <div class="kpi">
+      <div class="kpi-label">Leads Hoje</div>
+      <div class="kpi-value" style="color:var(--green)">${hoje}</div>
+      <div class="kpi-sub">${new Date().toLocaleDateString('pt-BR')}</div>
+    </div>
+    <div class="kpi">
+      <div class="kpi-label">Leads Este Mês</div>
+      <div class="kpi-value" style="color:var(--pink)">${mes.toLocaleString()}</div>
+      <div class="kpi-sub">${now.toLocaleDateString('pt-BR',{month:'long',year:'numeric'})}</div>
+    </div>
+    <div class="kpi">
+      <div class="kpi-label">Top Consultor</div>
+      <div class="kpi-value" style="color:var(--gold);font-size:22px">${topCons ? topCons[0] : '-'}</div>
+      <div class="kpi-sub">${topCons ? topCons[1] + ' leads' : ''}</div>
+    </div>
+    <div class="kpi">
+      <div class="kpi-label">Consultores Ativos</div>
+      <div class="kpi-value" style="color:var(--purple)">${consultoresAtivos}</div>
+      <div class="kpi-sub">Com leads registrados</div>
+    </div>
+    <div class="kpi">
+      <div class="kpi-label">México</div>
+      <div class="kpi-value" style="font-size:24px">🇲🇽 ${(byPais['MEXICO']||0).toLocaleString()}</div>
+      <div class="kpi-sub">${Math.round((byPais['MEXICO']||0)/total*100)||0}% do total</div>
+    </div>
+    <div class="kpi">
+      <div class="kpi-label">Colombia</div>
+      <div class="kpi-value" style="font-size:24px">🇨🇴 ${(byPais['COLOMBIA']||0).toLocaleString()}</div>
+      <div class="kpi-sub">${Math.round((byPais['COLOMBIA']||0)/total*100)||0}% do total</div>
+    </div>
+    <div class="kpi">
+      <div class="kpi-label">Chile</div>
+      <div class="kpi-value" style="font-size:24px">🇨🇱 ${(byPais['CHILE']||0).toLocaleString()}</div>
+      <div class="kpi-sub">${Math.round((byPais['CHILE']||0)/total*100)||0}% do total</div>
+    </div>`;
+}
+
+function renderConsultores() {
+  const bycons = countBy(filteredData, 'consultor');
+  const sorted = Object.entries(bycons).sort((a,b)=>b[1]-a[1]);
+  const total = filteredData.length;
+
+  document.getElementById('consultores').innerHTML = sorted.map(([name, count]) => {
+    const color = CONS_COLORS[name] || '#888';
+    const byPais = countBy(filteredData.filter(d=>d.consultor===name), 'pais');
+    return `<div class="cons-card">
+      <div class="cons-avatar" style="background:${color}22;border:1px solid ${color}44;color:${color}">
+        ${name.substring(0,2).toUpperCase()}
+      </div>
+      <div class="cons-name">${name}</div>
+      <div class="cons-total" style="color:${color}">${count.toLocaleString()}</div>
+      <div class="cons-label">leads · ${Math.round(count/total*100)}%</div>
+      <div class="cons-countries">
+        ${Object.entries(byPais).map(([p,v])=>`
+          <div class="cons-country">
+            <div class="cv">${v}</div>
+            <div class="ck">${FLAGS[p]||p.substring(0,2)}</div>
+          </div>`).join('')}
+      </div>
+    </div>`;
+  }).join('');
+}
+
+function renderPaises() {
+  const byPais = countBy(filteredData, 'pais');
+  const total = filteredData.length;
+  const paises = [
+    {key:'MEXICO', flag:'🇲🇽', name:'México'},
+    {key:'COLOMBIA', flag:'🇨🇴', name:'Colombia'},
+    {key:'CHILE', flag:'🇨🇱', name:'Chile'}
+  ];
+
+  document.getElementById('paisGrid').innerHTML = paises.map(p => {
+    const count = byPais[p.key] || 0;
+    const pct = Math.round(count/total*100) || 0;
+    return `<div class="pais-card">
+      <div class="pais-flag">${p.flag}</div>
+      <div class="pais-name">${p.name}</div>
+      <div class="pais-total">${count.toLocaleString()}</div>
+      <div class="pais-label">leads totais</div>
+      <div class="pais-pct">${pct}% do total</div>
+    </div>`;
+  }).join('');
+}
+
+function renderCharts() {
+  // Destroy existing
+  Object.values(charts).forEach(c => c.destroy());
+  charts = {};
+
+  const defaults = {
+    plugins:{legend:{labels:{color:'#4a6580',font:{family:'Montserrat',size:11,weight:'600'}}}},
+    scales:{x:{ticks:{color:'#4a6580',font:{family:'Montserrat',size:10}},grid:{color:'rgba(255,255,255,0.04)'}},
+            y:{ticks:{color:'#4a6580',font:{family:'Montserrat',size:10}},grid:{color:'rgba(255,255,255,0.04)'}}}
+  };
+
+  // Chart: Países (doughnut)
+  const byPais = countBy(filteredData, 'pais');
+  const paisLabels = Object.keys(byPais);
+  const paisValues = Object.values(byPais);
+  charts.paises = new Chart(document.getElementById('chartPaises'), {
+    type: 'doughnut',
+    data: {
+      labels: paisLabels.map(p => `${FLAGS[p]||''} ${p}`),
+      datasets: [{data: paisValues, backgroundColor: ['#00c6ff','#e8006f','#00e676','#ffd600'],
+        borderColor: '#111f30', borderWidth: 3}]
+    },
+    options: {
+      responsive: true, maintainAspectRatio: false,
+      plugins: {legend: {position:'right', labels:{color:'#ccddef',font:{family:'Montserrat',size:11}}}}
+    }
+  });
+
+  // Chart: Consultores (bar)
+  const bycons = countBy(filteredData, 'consultor');
+  const consEntries = Object.entries(bycons).sort((a,b)=>b[1]-a[1]);
+  charts.cons = new Chart(document.getElementById('chartConsultores'), {
+    type: 'bar',
+    data: {
+      labels: consEntries.map(e=>e[0]),
+      datasets: [{
+        label: 'Leads',
+        data: consEntries.map(e=>e[1]),
+        backgroundColor: consEntries.map(e => CONS_COLORS[e[0]] || '#888'),
+        borderRadius: 6, borderSkipped: false
+      }]
+    },
+    options: {
+      responsive: true, maintainAspectRatio: false,
+      plugins: {legend:{display:false}},
+      scales: {
+        x:{ticks:{color:'#4a6580',font:{family:'Montserrat',size:10}},grid:{color:'rgba(255,255,255,0.04)'}},
+        y:{ticks:{color:'#4a6580',font:{family:'Montserrat',size:10}},grid:{color:'rgba(255,255,255,0.04)'}}
+      }
+    }
+  });
+}
+
+function renderRanking() {
+  const bycons = countBy(filteredData, 'consultor');
+  const sorted = Object.entries(bycons).sort((a,b)=>b[1]-a[1]);
+  const max = sorted[0]?.[1] || 1;
+  const medals = ['gold','silver','bronze'];
+
+  document.getElementById('rankTable').innerHTML = `
+    <thead><tr>
+      <th>#</th><th>Consultor</th><th>Leads</th><th></th>
+    </tr></thead>
+    <tbody>${sorted.map(([name,count],i) => `
+      <tr>
+        <td class="rank-num ${medals[i]||''}">${i===0?'🥇':i===1?'🥈':i===2?'🥉':i+1}</td>
+        <td class="rank-name">${name}</td>
+        <td class="rank-val">${count.toLocaleString()}</td>
+        <td style="width:120px">
+          <div class="rank-bar-wrap">
+            <div class="rank-bar"><div class="rank-bar-fill" style="width:${Math.round(count/max*100)}%;background:${CONS_COLORS[name]||'#888'}"></div></div>
+          </div>
+        </td>
+      </tr>`).join('')}
+    </tbody>`;
+}
+
+function renderAnuncios() {
+  const byAd = countBy(filteredData.filter(d=>d.anuncio), 'anuncio');
+  const sorted = Object.entries(byAd).sort((a,b)=>b[1]-a[1]).slice(0,10);
+  const max = sorted[0]?.[1] || 1;
+
+  document.getElementById('adsList').innerHTML = sorted.map(([ad,count]) => `
+    <div class="ad-item">
+      <div class="ad-name">${ad}</div>
+      <div class="ad-bar-wrap">
+        <div class="ad-bar"><div class="ad-bar-fill" style="width:${Math.round(count/max*100)}%"></div></div>
+        <div class="ad-val">${count}</div>
+      </div>
+    </div>`).join('') || '<div style="color:var(--muted);font-size:12px;padding:10px 0">Sem dados de anúncios</div>';
+}
+
+function renderLeads() {
+  const recent = [...filteredData].reverse().slice(0, 50);
+  document.getElementById('totalLeadsLabel').textContent = `${filteredData.length.toLocaleString()} total`;
+
+  document.getElementById('leadsList').innerHTML = recent.map(d => `
+    <div class="lead-item">
+      <div class="lead-flag">${FLAGS[d.pais]||'🌎'}</div>
+      <div class="lead-info">
+        <div class="lead-name">${d.name}</div>
+        <div class="lead-meta">${d.pais}${d.anuncio?' · '+d.anuncio:''}${d.nivel?' · '+d.nivel:''}</div>
+      </div>
+      <div class="lead-cons">${d.consultor}</div>
+      <div class="lead-date">${d.date ? d.date.toString().substring(0,10) : ''}</div>
+    </div>`).join('') || '<div style="color:var(--muted);text-align:center;padding:20px">Nenhum lead encontrado</div>';
+}
+
+// Auto-refresh every 5 minutes
+setInterval(loadData, 5 * 60 * 1000);
+loadData();
+</script>
+</body>
+</html>
